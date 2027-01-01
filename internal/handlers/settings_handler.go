@@ -9,7 +9,7 @@ func (app *App) AdminEditAbout(w http.ResponseWriter, r *http.Request) {
 	app.Render(w, r, "admin_about.html", map[string]interface{}{
 		"PageTitle": "Home and About", "Saved": r.URL.Query().Get("saved") != "",
 		"About": app.setting("about"), "Headline": app.setting("headline"), "Intro": app.setting("intro"),
-		"Projects": app.setting("projects"), "Offcuts": app.setting("offcuts"),
+		"Projects": app.setting("projects"),
 	})
 }
 
@@ -20,7 +20,7 @@ func (app *App) AdminUpdateAbout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	for _, key := range []string{"about", "headline", "intro", "projects", "offcuts"} {
+	for _, key := range []string{"about", "headline", "intro", "projects"} {
 		if err := app.DB.UpdateSetting(key, r.FormValue(key)); err != nil {
 			slog.Error("Error updating setting", "key", key, "error", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)

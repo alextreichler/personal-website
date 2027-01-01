@@ -6,8 +6,7 @@
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
     <label>Headline <input name="headline" value="{{.Headline}}" required></label>
     <label>Introduction <textarea name="intro" rows="3">{{.Intro}}</textarea></label>
-    <label>Links <small>Your other sites and repos. One per line: name | https://address</small> <textarea name="projects" rows="5">{{.Projects}}</textarea></label>
-    <label>Offcuts <small>Small ideas, one per line. Left empty, the section is hidden.</small> <textarea name="offcuts" rows="5">{{.Offcuts}}</textarea></label>
+    <label>Links <small>Shown on the About page. One per line: name | https://address</small> <textarea name="projects" rows="5">{{.Projects}}</textarea></label>
     <label>About page <small>Markdown</small> <textarea name="about" rows="14">{{.About}}</textarea></label>
     <p class="actions"><button class="primary" type="submit">Save</button></p>
 </form></section>

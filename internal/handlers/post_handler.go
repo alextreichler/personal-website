@@ -92,7 +92,7 @@ func (app *App) AdminListPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) AdminNewPost(w http.ResponseWriter, r *http.Request) {
-	app.renderPostForm(w, r, &models.Post{Status: "draft", Kind: "thought", Stage: "rough"})
+	app.renderPostForm(w, r, &models.Post{Status: "draft", Kind: "thought", Stage: "early"})
 }
 
 func (app *App) AdminCreatePost(w http.ResponseWriter, r *http.Request) {
@@ -296,8 +296,8 @@ func (app *App) applyPostExtras(r *http.Request, post *models.Post) error {
 	if r.FormValue("kind") == "project" {
 		post.Kind = "project"
 	}
-	post.Stage = "rough"
-	if s := r.FormValue("stage"); s == "sanded" || s == "finished" {
+	post.Stage = "early"
+	if s := r.FormValue("stage"); s == "in progress" || s == "finished" {
 		post.Stage = s
 	}
 	cover, err := app.saveImage(r, "cover")

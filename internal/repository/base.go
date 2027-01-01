@@ -114,8 +114,12 @@ func (d *Database) Migrate() error {
 		`ALTER TABLE posts ADD COLUMN html_content TEXT`,
 		`ALTER TABLE posts ADD COLUMN summary TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE posts ADD COLUMN cover TEXT NOT NULL DEFAULT ''`,
-		`ALTER TABLE posts ADD COLUMN stage TEXT NOT NULL DEFAULT 'rough'`,
+		`ALTER TABLE posts ADD COLUMN stage TEXT NOT NULL DEFAULT 'early'`,
 		`ALTER TABLE posts ADD COLUMN kind TEXT NOT NULL DEFAULT 'thought'`,
+		// v1.1 and v1.2 used woodworking terms
+		`UPDATE posts SET stage = 'early' WHERE stage = 'rough'`,
+		`UPDATE posts SET stage = 'in progress' WHERE stage = 'sanded'`,
+		`UPDATE OR IGNORE settings SET key = 'ideas' WHERE key = 'offcuts'`,
 	}
 
 	// ... existing migration loop ...

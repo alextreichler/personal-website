@@ -27,7 +27,7 @@ func NewApp(db *repository.Database, cfg *config.Config) *App {
 	// Pre-compile templates into a cache
 	cache := make(map[string]*template.Template)
 
-	funcs := template.FuncMap{"asset": assetURLs(cfg.StaticPath)}
+	funcs := template.FuncMap{"asset": assetURLs(cfg.StaticPath), "excerpt": excerpt}
 
 	pages := []string{
 		"home.html",

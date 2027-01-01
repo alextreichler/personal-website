@@ -1,18 +1,7 @@
-const root = document.documentElement, wood = document.getElementById('wood');
-const label = () => { const next = root.dataset.wood === 'walnut' ? 'Maple' : 'Walnut'; wood.textContent = next; wood.setAttribute('aria-label', `Switch to ${next.toLowerCase()} colors`); };
+const root = document.documentElement, toggle = document.getElementById('theme');
+const label = () => { const next = root.dataset.theme === 'dark' ? 'Light' : 'Dark'; toggle.textContent = next; toggle.setAttribute('aria-label', `Switch to ${next.toLowerCase()} colors`); };
 label();
-wood.onclick = () => { root.dataset.wood = root.dataset.wood === 'walnut' ? 'maple' : 'walnut'; try { localStorage.setItem('wood', root.dataset.wood); } catch {} label(); };
-
-// Turntable: 24 frames, 6 across by 4 down
-document.querySelectorAll('.turn').forEach(t => {
-  let frame = 5, x = null, start = 0;
-  const show = n => { frame = Math.max(0, Math.min(23, Math.round(n))); t.style.backgroundPosition = `${frame % 6 * 20}% ${Math.floor(frame / 6) * 100 / 3}%`; t.setAttribute('aria-valuenow', frame); };
-  show(frame);
-  t.onpointerdown = e => { x = e.clientX; start = frame; t.setPointerCapture(e.pointerId); };
-  t.onpointermove = e => { if (x !== null) show(start - (e.clientX - x) / (t.clientWidth / 30)); };
-  t.onpointerup = t.onpointercancel = () => { x = null; };
-  t.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); show(frame + d); } };
-});
+toggle.onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('theme', root.dataset.theme); } catch {} label(); };
 
 // Models load only when asked for, in a frame that cannot reach this site
 document.querySelectorAll('.viewer .open').forEach(b => b.onclick = () => {

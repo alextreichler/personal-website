@@ -27,7 +27,7 @@ type Post struct {
 	Summary     string // shown on tiles and in link previews
 	Cover       string // public image path
 	Kind        string // "thought", "project"
-	Stage       string // "rough", "sanded", "finished"
+	Stage       string // "early", "in progress", "finished"
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

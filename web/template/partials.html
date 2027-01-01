@@ -19,6 +19,15 @@
 </article>
 {{end}}
 
+{{define "postlist"}}
+<ul class="posts">
+    {{range .Posts}}<li>
+        <time datetime="{{.CreatedAt.Format "2006-01-02"}}">{{.CreatedAt.Format "Jan 2, 2006"}}</time>
+        <div><h2><a href="/post/{{.Slug}}">{{.Title}}</a></h2>{{with excerpt .Summary .Content 140}}<p>{{.}}</p>{{end}}</div>
+    </li>{{else}}<li><p>{{$.Empty}}</p></li>{{end}}
+</ul>
+{{end}}
+
 {{define "adminnav"}}
 <nav class="panel adminnav" aria-label="Admin">
     <a href="/admin/dashboard">Dashboard</a>

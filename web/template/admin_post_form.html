@@ -13,7 +13,7 @@
     <label>Summary <small>One sentence, shown on tiles. Left empty, the opening lines are used.</small> <input name="summary" value="{{.Post.Summary}}" maxlength="200"></label>
     <div class="pair">
         <label>About <select name="kind"><option value="thought">A thought</option><option value="project"{{if eq .Post.Kind "project"}} selected{{end}}>A project</option></select></label>
-        <label>Stage <select name="stage"><option value="rough">Rough: a first pass</option><option value="sanded"{{if eq .Post.Stage "sanded"}} selected{{end}}>Sanded: come back to it</option><option value="finished"{{if eq .Post.Stage "finished"}} selected{{end}}>Finished: I stand by it</option></select></label>
+        <label>Stage <select name="stage"><option value="early">Early: a first pass</option><option value="in progress"{{if eq .Post.Stage "in progress"}} selected{{end}}>In progress: still working on it</option><option value="finished"{{if eq .Post.Stage "finished"}} selected{{end}}>Finished: I stand by it</option></select></label>
         <label>Status <select name="status"><option value="draft">Draft</option><option value="published"{{if eq .Post.Status "published"}} selected{{end}}>Published</option></select></label>
         <label>Tags <small>Separated by commas</small> <input name="tags" value="{{.TagsString}}"></label>
         <label>Web address <small>Left empty, it comes from the title.</small> <input name="slug" value="{{.Post.Slug}}"></label>

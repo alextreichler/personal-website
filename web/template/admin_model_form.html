@@ -10,16 +10,11 @@
     <label>HTML file <small>{{if .Design.File}}Choose a file only to replace the current one.{{else}}One self-contained .html file, up to 25 MB.{{end}}</small>
         <input type="file" name="file" accept=".html,.htm,text/html"{{if not .Design.File}} required{{end}}></label>
     <label>Summary <small>One sentence, shown on tiles.</small> <input name="summary" value="{{.Design.Summary}}" maxlength="200"></label>
-    <div class="pair">
-        <div><label>Picture <small>Shown before the model opens.</small> <input type="file" name="cover" accept="image/*"></label>
-            {{if .Design.Cover}}<img class="thumb" src="{{.Design.Cover}}" alt="Current picture"><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove picture</label>{{end}}</div>
-        <div><label>Turntable picture <small>Optional. 24 angles in one image, 6 across and 4 down.</small> <input type="file" name="spin" accept="image/*"></label>
-            {{if .Design.Spin}}<img class="thumb" src="{{.Design.Spin}}" alt="Current turntable picture"><label class="check"><input type="checkbox" name="remove_spin" value="1"> Remove turntable</label>{{end}}</div>
-    </div>
+    <div><label>Picture <small>Shown before the model opens.</small> <input type="file" name="cover" accept="image/*"></label>
+        {{if .Design.Cover}}<img class="thumb" src="{{.Design.Cover}}" alt="Current picture"><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove picture</label>{{end}}</div>
     <label>Details <small>One per line, such as 68" wide.</small> <textarea name="details" rows="4">{{.Design.Details}}</textarea></label>
     <label>Notes <small>Markdown. How you made it, things to try.</small> <textarea name="notes" rows="8">{{.Design.Notes}}</textarea></label>
     <label>Status <select name="status"><option value="draft">Draft</option><option value="published"{{if eq .Design.Status "published"}} selected{{end}}>Published</option></select></label>
-    <label class="check"><input type="checkbox" name="featured" value="1"{{if .Design.Featured}} checked{{end}}> Show large on the home page</label>
     {{if and .Design.ID .Design.Slug}}<p>To put this in a post, pick it from “Add a model” in the post editor, or paste <code>{{"{{"}}model:{{.Design.Slug}}{{"}}"}}</code> on its own line.</p>{{end}}
     <p class="actions"><button class="primary" type="submit">Save model</button> <a href="/admin/models">Back to models</a></p>
 </form></section>

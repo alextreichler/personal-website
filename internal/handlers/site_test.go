@@ -67,7 +67,7 @@ const page = `<!doctype html><title>x</title><script>1</script>`
 
 func TestModelLifecycle(t *testing.T) {
 	app := testApp(t)
-	fields := map[string]string{"title": "My Box", "status": "draft", "featured": "1"}
+	fields := map[string]string{"title": "My Box", "status": "draft"}
 
 	if w := post(t, app.AdminSaveDesign, fields, map[string]string{"file": "\x89PNG\r\n\x1a\n"}); w.Code != 422 {
 		t.Errorf("non-HTML upload: got %d, want 422", w.Code)
@@ -85,7 +85,7 @@ func TestModelLifecycle(t *testing.T) {
 	}
 
 	// A post embedding a draft model hides it from visitors, then shows it once published.
-	if w := post(t, app.AdminCreatePost, map[string]string{"title": "Hello", "content": "## Part\n\n{{model:my-box}}\n\n`{{model:my-box}}`", "status": "published", "tags": "wood", "stage": "sanded"}, nil); w.Code != 303 {
+	if w := post(t, app.AdminCreatePost, map[string]string{"title": "Hello", "content": "## Part\n\n{{model:my-box}}\n\n`{{model:my-box}}`", "status": "published", "tags": "wood", "stage": "in progress"}, nil); w.Code != 303 {
 		t.Fatalf("create post: %d %s", w.Code, w.Body)
 	}
 	if b := get(app.ViewPost, "/post/hello", "", false).Body.String(); strings.Contains(b, "/models/my-box/file") || !strings.Contains(b, `href="#part"`) {
@@ -153,5 +153,24 @@ func TestBlogFiltersByKind(t *testing.T) {
 func TestExcerpt(t *testing.T) {
 	if got := excerpt("", "# Head\n\nOne *two*.\n\n{{model:x}}\n\n    code\n\nThrée & four", 12); got != "One two. Thr…" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestHomeListsNewestPostsFirst(t *testing.T) {
+	app := testApp(t)
+	for _, title := range []string{"Older", "Newer", "Hidden"} {
+		status := "published"
+		if title == "Hidden" {
+			status = "draft"
+		}
+		post(t, app.AdminCreatePost, map[string]string{"title": title, "content": "x", "status": status}, nil)
+	}
+	if _, err := app.DB.Conn.Exec(`UPDATE posts SET created_at = '2020-01-02 03:04:05' WHERE slug = 'older'`); err != nil {
+		t.Fatal(err)
+	}
+	b := get(app.Home, "/", "", false).Body.String()
+	newer, older := strings.Index(b, "/post/newer"), strings.Index(b, "/post/older")
+	if newer < 0 || older < newer || strings.Contains(b, "/post/hidden") || !strings.Contains(b, "Jan 2, 2020") {
+		t.Errorf("want newer, then older, and no draft: %d %d", newer, older)
 	}
 }

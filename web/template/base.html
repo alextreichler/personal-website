@@ -12,7 +12,7 @@
     <meta property="og:description" content="{{$desc}}">
     {{if .MetaImage}}<meta property="og:image" content="{{.MetaImage}}">
     <meta name="twitter:card" content="summary_large_image">{{else}}<meta name="twitter:card" content="summary">{{end}}
-    <script>document.documentElement.dataset.wood=(()=>{try{const w=localStorage.getItem('wood');if(w)return w}catch{}return matchMedia('(prefers-color-scheme:dark)').matches?'walnut':'maple'})()</script>
+    <script>document.documentElement.dataset.theme=(()=>{try{const t=localStorage.getItem('theme');if(t==='dark'||t==='light')return t}catch{}return matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'})()</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap">
@@ -25,16 +25,17 @@
     <header class="panel top">
         <a class="name" href="/">Alex Treichler</a>
         <nav aria-label="Main">
+            <a href="/"{{if eq .Nav "home"}} aria-current="page"{{end}}>Home</a>
             <a href="/blog"{{if eq .Nav "blog"}} aria-current="page"{{end}}>Blog</a>
             <a href="/models"{{if eq .Nav "models"}} aria-current="page"{{end}}>Models</a>
-            <a href="/about"{{if eq .Nav "about"}} aria-current="page"{{end}}>About</a>
             {{if .IsLoggedIn}}<a href="/admin/dashboard">Admin</a>{{end}}
         </nav>
-        <button id="wood" type="button">Walnut</button>
+        <button id="theme" type="button">Dark</button>
     </header>
     <main id="main">{{template "content" .}}</main>
     <footer class="panel foot">
         <span>Served from a Kubernetes cluster at my house</span>
+        <a href="/about">About</a>
         <a href="https://github.com/alextreichler">GitHub</a>
         <a href="/rss.xml">RSS</a>
         {{if .IsLoggedIn}}<a href="/logout">Log out</a>{{end}}

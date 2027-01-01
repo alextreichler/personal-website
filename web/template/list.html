@@ -1,5 +1,12 @@
 {{define "content"}}
-<section class="panel intro wide"><h1>{{.Heading}}</h1>{{if .Note}}<p>{{.Note}}</p>{{end}}
-    {{if .Filter}}<nav class="filter" aria-label="Show"><a href="/blog"{{if eq .Kind ""}} aria-current="page"{{end}}>Everything</a><a href="/blog?kind=project"{{if eq .Kind "project"}} aria-current="page"{{end}}>Projects</a><a href="/blog?kind=thought"{{if eq .Kind "thought"}} aria-current="page"{{end}}>Thoughts</a></nav>{{end}}</section>
-{{range .Tiles}}{{template "tile" .}}{{else}}<section class="offcut"><p>{{.Empty}}</p></section>{{end}}
+{{if .Filter}}
+<section class="panel home">
+    <h1>{{.Heading}}</h1>
+    <nav class="filter" aria-label="Show"><a href="/blog"{{if eq .Kind ""}} aria-current="page"{{end}}>Everything</a><a href="/blog?kind=project"{{if eq .Kind "project"}} aria-current="page"{{end}}>Projects</a><a href="/blog?kind=thought"{{if eq .Kind "thought"}} aria-current="page"{{end}}>Thoughts</a></nav>
+    {{template "postlist" .}}
+</section>
+{{else}}
+<section class="panel intro"><h1>{{.Heading}}</h1>{{if .Note}}<p>{{.Note}}</p>{{end}}</section>
+{{range .Tiles}}{{template "tile" .}}{{else}}<section class="panel"><p>{{.Empty}}</p></section>{{end}}
+{{end}}
 {{end}}

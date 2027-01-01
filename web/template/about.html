@@ -1,1 +1,1 @@
-{{define "content"}}<article class="panel main alone"><div class="prose"><h1>About</h1>{{.AboutHTML}}</div></article>{{end}}
+{{define "content"}}<article class="panel main alone"><div class="prose"><h1>About</h1>{{.AboutHTML}}{{if .Projects}}<h2>Links</h2><ul>{{range .Projects}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul>{{end}}</div></article>{{end}}

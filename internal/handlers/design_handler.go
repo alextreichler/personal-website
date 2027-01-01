@@ -145,7 +145,6 @@ func (app *App) AdminSaveDesign(w http.ResponseWriter, r *http.Request) {
 	d.Summary = strings.TrimSpace(r.FormValue("summary"))
 	d.Details = strings.TrimSpace(r.FormValue("details"))
 	d.Notes = r.FormValue("notes")
-	d.Featured = r.FormValue("featured") == "1"
 	d.Status = "draft"
 	if r.FormValue("status") == "published" {
 		d.Status = "published"
@@ -188,17 +187,15 @@ func (app *App) AdminSaveDesign(w http.ResponseWriter, r *http.Request) {
 		fail("That file is not an HTML page. Export the model as a single .html file.")
 		return
 	}
-	for field, dst := range map[string]*string{"cover": &d.Cover, "spin": &d.Spin} {
-		path, err := app.saveImage(r, field)
-		if err != nil {
-			fail("Picture not saved: " + err.Error() + ".")
-			return
-		}
-		if path != "" {
-			*dst = path
-		} else if r.FormValue("remove_"+field) == "1" {
-			*dst = ""
-		}
+	cover, err := app.saveImage(r, "cover")
+	if err != nil {
+		fail("Picture not saved: " + err.Error() + ".")
+		return
+	}
+	if cover != "" {
+		d.Cover = cover
+	} else if r.FormValue("remove_cover") == "1" {
+		d.Cover = ""
 	}
 	if len(file) > 0 {
 		name := uuid.New().String() + ".html"

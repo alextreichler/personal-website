@@ -1,24 +1,7 @@
 {{define "content"}}
-{{with .Featured}}
-<section class="hole">
-    <h2><a href="/models/{{.Slug}}">{{.Title}}</a></h2>
-    {{if .Summary}}<p>{{.Summary}}</p>{{end}}
-    {{if .Spin}}
-    <div class="turn" style="background-image:url({{.Spin}})" role="slider" tabindex="0" aria-label="Turn {{.Title}}" aria-valuemin="0" aria-valuemax="23" aria-valuenow="5"></div>
-    <p class="hint">Drag to turn it, or <a href="/models/{{.Slug}}">open the full model</a></p>
-    {{else}}
-    {{if .Cover}}<a class="still" href="/models/{{.Slug}}"><img src="{{.Cover}}" alt="Picture of {{.Title}}"></a>{{end}}
-    <p class="hint"><a href="/models/{{.Slug}}">Open the model</a></p>
-    {{end}}
+<section class="panel home">
+    <div class="hello"><h1>{{.Headline}}</h1><p>{{.Intro}} <a href="/about">More about me</a></p></div>
+    {{template "postlist" .}}
+    {{if .More}}<p class="more"><a href="/blog">All posts</a></p>{{end}}
 </section>
-{{end}}
-<section class="panel intro{{if not .Featured}} wide{{end}}"><h1>{{.Headline}}</h1><p>{{.Intro}}</p></section>
-{{with .Lead}}<div class="lead">{{template "tile" .}}</div>{{end}}
-{{range .Tiles}}{{template "tile" .}}{{end}}
-<div class="lists">
-{{if .Posts}}<section class="panel list"><h2><a href="/blog">Blog</a></h2><ul>{{range .Posts}}<li><a href="/post/{{.Slug}}">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
-{{if .Designs}}<section class="panel list"><h2><a href="/models">Models</a></h2><ul>{{range .Designs}}<li><a href="/models/{{.Slug}}">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
-{{if .Projects}}<section class="panel list"><h2>Links</h2><ul>{{range .Projects}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul></section>{{end}}
-</div>
-{{if .Offcuts}}<section class="offcut"><h2>Offcuts</h2><p>Ideas too small to be a post yet.</p><ul>{{range .Offcuts}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
 {{end}}
