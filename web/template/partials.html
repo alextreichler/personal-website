@@ -1,0 +1,30 @@
+{{define "viewer"}}
+<figure class="embed">
+    <div class="viewer" data-src="/models/{{.Design.Slug}}/file" data-title="{{.Design.Title}}">
+        <div class="poster">
+            {{if .Design.Cover}}<img src="{{.Design.Cover}}" alt="Picture of {{.Design.Title}}">{{else}}<p class="poster-title">{{.Design.Title}}</p>{{end}}
+            <button class="open" type="button">Open the model</button>
+        </div>
+    </div>
+    <figcaption>{{if .Embed}}<a href="/models/{{.Design.Slug}}">{{.Design.Title}}</a>{{if .Design.Summary}}: {{.Design.Summary}}{{end}} {{end}}<a href="/models/{{.Design.Slug}}/file" target="_blank" rel="noopener">Open full screen</a></figcaption>
+</figure>
+{{end}}
+
+{{define "tile"}}
+<article class="panel tile">
+    {{if .Cover}}<img src="{{.Cover}}" alt="" loading="lazy">{{end}}
+    <h2><a href="{{.URL}}">{{.Title}}</a></h2>
+    {{if .Summary}}<p>{{.Summary}}</p>{{end}}
+    <p class="meta">{{.Meta}}</p>
+</article>
+{{end}}
+
+{{define "adminnav"}}
+<nav class="panel adminnav" aria-label="Admin">
+    <a href="/admin/dashboard">Dashboard</a>
+    <a href="/admin/posts">Posts</a>
+    <a href="/admin/models">Models</a>
+    <a href="/admin/media">Pictures</a>
+    <a href="/admin/about">Home and About</a>
+</nav>
+{{end}}

@@ -1,0 +1,26 @@
+{{define "content"}}
+{{template "adminnav" .}}
+<section class="panel main alone"><form class="form" action="/admin/models/save" method="POST" enctype="multipart/form-data">
+    <h1>{{.PageTitle}}</h1>
+    {{if .Error}}<p class="notice bad" role="alert">{{.Error}}</p>{{end}}
+    {{if .Saved}}<p class="notice" role="status">Saved. <a href="/models/{{.Design.Slug}}">See the page</a></p>{{end}}
+    {{if .Missing}}<p class="notice bad">This page loads files that weren’t uploaded, so parts of it may not work: {{range $i, $m := .Missing}}{{if $i}}, {{end}}{{$m}}{{end}}</p>{{end}}
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="id" value="{{.Design.ID}}">
+    <label>Title <input name="title" value="{{.Design.Title}}" required></label>
+    <label>HTML file <small>{{if .Design.File}}Choose a file only to replace the current one.{{else}}One self-contained .html file, up to 25 MB.{{end}}</small>
+        <input type="file" name="file" accept=".html,.htm,text/html"{{if not .Design.File}} required{{end}}></label>
+    <label>Summary <small>One sentence, shown on tiles.</small> <input name="summary" value="{{.Design.Summary}}" maxlength="200"></label>
+    <div class="pair">
+        <div><label>Picture <small>Shown before the model opens.</small> <input type="file" name="cover" accept="image/*"></label>
+            {{if .Design.Cover}}<img class="thumb" src="{{.Design.Cover}}" alt="Current picture"><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove picture</label>{{end}}</div>
+        <div><label>Turntable picture <small>Optional. 24 angles in one image, 6 across and 4 down.</small> <input type="file" name="spin" accept="image/*"></label>
+            {{if .Design.Spin}}<img class="thumb" src="{{.Design.Spin}}" alt="Current turntable picture"><label class="check"><input type="checkbox" name="remove_spin" value="1"> Remove turntable</label>{{end}}</div>
+    </div>
+    <label>Details <small>One per line, such as 68" wide.</small> <textarea name="details" rows="4">{{.Design.Details}}</textarea></label>
+    <label>Notes <small>Markdown. How you made it, things to try.</small> <textarea name="notes" rows="8">{{.Design.Notes}}</textarea></label>
+    <label>Status <select name="status"><option value="draft">Draft</option><option value="published"{{if eq .Design.Status "published"}} selected{{end}}>Published</option></select></label>
+    <label class="check"><input type="checkbox" name="featured" value="1"{{if .Design.Featured}} checked{{end}}> Show large on the home page</label>
+    {{if and .Design.ID .Design.Slug}}<p>To put this in a post, pick it from “Add a model” in the post editor, or paste <code>{{"{{"}}model:{{.Design.Slug}}{{"}}"}}</code> on its own line.</p>{{end}}
+    <p class="actions"><button class="primary" type="submit">Save model</button> <a href="/admin/models">Back to models</a></p>
+</form></section>
+{{end}}

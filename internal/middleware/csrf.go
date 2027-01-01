@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"net/http"
 )
 
@@ -45,6 +46,13 @@ func CSRFMiddleware(isProd bool) func(http.Handler) http.Handler {
 				// ParseMultipartForm might be necessary for upload forms,
 				// but FormValue usually handles it if the content-type is set correctly.
 				// We'll try to retrieve it from FormValue or Header.
+				if err := r.ParseMultipartForm(8 << 20); err != nil {
+					var tooBig *http.MaxBytesError
+					if errors.As(err, &tooBig) {
+						http.Error(w, "That upload is too large. The limit is 25 MB.", http.StatusRequestEntityTooLarge)
+						return
+					}
+				}
 				sentToken := r.FormValue("csrf_token")
 				if sentToken == "" {
 					sentToken = r.Header.Get("X-CSRF-Token")

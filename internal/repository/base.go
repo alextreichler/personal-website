@@ -77,6 +77,23 @@ func (d *Database) Migrate() error {
 
 	INSERT OR IGNORE INTO settings (key, value) VALUES ('about', 'Welcome to my new website! Edit this text in the admin dashboard.');
 
+	CREATE TABLE IF NOT EXISTS designs (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		title TEXT NOT NULL,
+		slug TEXT NOT NULL UNIQUE,
+		summary TEXT NOT NULL DEFAULT '',
+		notes TEXT NOT NULL DEFAULT '',
+		details TEXT NOT NULL DEFAULT '',
+		file TEXT NOT NULL,
+		cover TEXT NOT NULL DEFAULT '',
+		spin TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL DEFAULT 'draft',
+		featured INTEGER NOT NULL DEFAULT 0,
+		created_at DATETIME NOT NULL,
+		updated_at DATETIME NOT NULL,
+		deleted_at DATETIME
+	);
+
 	CREATE TABLE IF NOT EXISTS audit_logs (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		action TEXT NOT NULL,
@@ -95,13 +112,16 @@ func (d *Database) Migrate() error {
 		`ALTER TABLE posts ADD COLUMN status TEXT DEFAULT 'published'`,
 		`ALTER TABLE posts ADD COLUMN views INTEGER DEFAULT 0`,
 		`ALTER TABLE posts ADD COLUMN html_content TEXT`,
+		`ALTER TABLE posts ADD COLUMN summary TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE posts ADD COLUMN cover TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE posts ADD COLUMN stage TEXT NOT NULL DEFAULT 'rough'`,
 	}
 
 	// ... existing migration loop ...
 	for _, q := range migrations {
 		_, err := d.Conn.Exec(q)
 		if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
-			// Log error but continue (or return error if critical)
+			return fmt.Errorf("migration %q: %w", q, err)
 		}
 	}
 

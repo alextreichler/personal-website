@@ -1,0 +1,4 @@
+{{define "content"}}
+<section class="panel intro wide"><h1>{{.Heading}}</h1>{{if .Note}}<p>{{.Note}}</p>{{end}}</section>
+{{range .Tiles}}{{template "tile" .}}{{else}}<section class="offcut"><p>{{.Empty}}</p></section>{{end}}
+{{end}}

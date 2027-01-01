@@ -7,9 +7,21 @@ import (
 	"github.com/alextreichler/personal-website/internal/models"
 )
 
+const postCols = `id, title, slug, content, html_content, status, views, summary, cover, stage, created_at, updated_at`
+
+func scanPost(s scanner) (*models.Post, error) {
+	p := &models.Post{}
+	var htmlContent sql.NullString
+	if err := s.Scan(&p.ID, &p.Title, &p.Slug, &p.Content, &htmlContent, &p.Status, &p.Views, &p.Summary, &p.Cover, &p.Stage, &p.CreatedAt, &p.UpdatedAt); err != nil {
+		return nil, err
+	}
+	p.HTMLContent = htmlContent.String
+	return p, nil
+}
+
 func (d *Database) CreatePost(post *models.Post) error {
-	query := `INSERT INTO posts (title, slug, content, html_content, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
-	res, err := d.Conn.Exec(query, post.Title, post.Slug, post.Content, post.HTMLContent, post.Status, post.CreatedAt, post.UpdatedAt)
+	query := `INSERT INTO posts (title, slug, content, html_content, status, summary, cover, stage, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	res, err := d.Conn.Exec(query, post.Title, post.Slug, post.Content, post.HTMLContent, post.Status, post.Summary, post.Cover, post.Stage, post.CreatedAt, post.UpdatedAt)
 	if err != nil {
 		return err
 	}
@@ -21,8 +33,8 @@ func (d *Database) CreatePost(post *models.Post) error {
 }
 
 func (d *Database) UpdatePost(post *models.Post) error {
-	query := `UPDATE posts SET title = ?, slug = ?, content = ?, html_content = ?, status = ?, created_at = ?, updated_at = ? WHERE id = ?`
-	_, err := d.Conn.Exec(query, post.Title, post.Slug, post.Content, post.HTMLContent, post.Status, post.CreatedAt, post.UpdatedAt, post.ID)
+	query := `UPDATE posts SET title = ?, slug = ?, content = ?, html_content = ?, status = ?, summary = ?, cover = ?, stage = ?, created_at = ?, updated_at = ? WHERE id = ?`
+	_, err := d.Conn.Exec(query, post.Title, post.Slug, post.Content, post.HTMLContent, post.Status, post.Summary, post.Cover, post.Stage, post.CreatedAt, post.UpdatedAt, post.ID)
 	return err
 }
 
@@ -30,17 +42,13 @@ func (d *Database) GetPostBySlug(slug string) (*models.Post, error) {
 	// Increment view count
 	_, _ = d.Conn.Exec(`UPDATE posts SET views = views + 1 WHERE slug = ?`, slug)
 
-	query := `SELECT id, title, slug, content, html_content, status, views, created_at, updated_at FROM posts WHERE slug = ? AND deleted_at IS NULL AND status = 'published'`
+	query := `SELECT ` + postCols + ` FROM posts WHERE slug = ? AND deleted_at IS NULL AND status = 'published'`
 	row := d.Conn.QueryRow(query, slug)
 
-	post := &models.Post{}
-	// Handle potential NULL html_content
-	var htmlContent sql.NullString
-	err := row.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.Views, &post.CreatedAt, &post.UpdatedAt)
+	post, err := scanPost(row)
 	if err != nil {
 		return nil, err
 	}
-	post.HTMLContent = htmlContent.String
 
 	tags, err := d.GetTagsForPost(post.ID)
 	if err == nil {
@@ -51,16 +59,13 @@ func (d *Database) GetPostBySlug(slug string) (*models.Post, error) {
 }
 
 func (d *Database) GetPostByID(id int) (*models.Post, error) {
-	query := `SELECT id, title, slug, content, html_content, status, created_at, updated_at FROM posts WHERE id = ? AND deleted_at IS NULL`
+	query := `SELECT ` + postCols + ` FROM posts WHERE id = ? AND deleted_at IS NULL`
 	row := d.Conn.QueryRow(query, id)
 
-	post := &models.Post{}
-	var htmlContent sql.NullString
-	err := row.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.CreatedAt, &post.UpdatedAt)
+	post, err := scanPost(row)
 	if err != nil {
 		return nil, err
 	}
-	post.HTMLContent = htmlContent.String
 
 	tags, err := d.GetTagsForPost(post.ID)
 	if err == nil {
@@ -71,7 +76,7 @@ func (d *Database) GetPostByID(id int) (*models.Post, error) {
 }
 
 func (d *Database) GetAllPosts() ([]*models.Post, error) {
-	query := `SELECT id, title, slug, content, html_content, status, views, created_at, updated_at FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC`
+	query := `SELECT ` + postCols + ` FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC`
 	rows, err := d.Conn.Query(query)
 	if err != nil {
 		return nil, err
@@ -80,12 +85,10 @@ func (d *Database) GetAllPosts() ([]*models.Post, error) {
 
 	var posts []*models.Post
 	for rows.Next() {
-		post := &models.Post{}
-		var htmlContent sql.NullString
-		if err := rows.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.Views, &post.CreatedAt, &post.UpdatedAt); err != nil {
+		post, err := scanPost(rows)
+		if err != nil {
 			return nil, err
 		}
-		post.HTMLContent = htmlContent.String
 		// Populate tags
 		tags, err := d.GetTagsForPost(post.ID)
 		if err == nil {
@@ -143,7 +146,7 @@ func (d *Database) GetDashboardStats() (*models.DashboardStats, error) {
 }
 
 func (d *Database) GetPublishedPosts(limit, offset int) ([]*models.Post, error) {
-	query := `SELECT id, title, slug, content, html_content, status, created_at, updated_at FROM posts WHERE deleted_at IS NULL AND status = 'published' ORDER BY created_at DESC LIMIT ? OFFSET ?`
+	query := `SELECT ` + postCols + ` FROM posts WHERE deleted_at IS NULL AND status = 'published' ORDER BY created_at DESC LIMIT ? OFFSET ?`
 	rows, err := d.Conn.Query(query, limit, offset)
 	if err != nil {
 		return nil, err
@@ -152,12 +155,10 @@ func (d *Database) GetPublishedPosts(limit, offset int) ([]*models.Post, error) 
 
 	var posts []*models.Post
 	for rows.Next() {
-		post := &models.Post{}
-		var htmlContent sql.NullString
-		if err := rows.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.CreatedAt, &post.UpdatedAt); err != nil {
+		post, err := scanPost(rows)
+		if err != nil {
 			return nil, err
 		}
-		post.HTMLContent = htmlContent.String
 		// Populate tags
 		tags, err := d.GetTagsForPost(post.ID)
 		if err == nil {
@@ -177,8 +178,7 @@ func (d *Database) CountPublishedPosts() (int, error) {
 
 func (d *Database) SearchPosts(query string) ([]*models.Post, error) {
 	sqlQuery := `
-		SELECT id, title, slug, content, html_content, status, created_at, updated_at 
-		FROM posts 
+		SELECT ` + postCols + ` FROM posts 
 		WHERE (title LIKE ? OR content LIKE ?) 
 		AND deleted_at IS NULL AND status = 'published' 
 		ORDER BY created_at DESC
@@ -192,12 +192,10 @@ func (d *Database) SearchPosts(query string) ([]*models.Post, error) {
 
 	var posts []*models.Post
 	for rows.Next() {
-		post := &models.Post{}
-		var htmlContent sql.NullString
-		if err := rows.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.CreatedAt, &post.UpdatedAt); err != nil {
+		post, err := scanPost(rows)
+		if err != nil {
 			return nil, err
 		}
-		post.HTMLContent = htmlContent.String
 		posts = append(posts, post)
 	}
 	return posts, nil
@@ -211,7 +209,7 @@ func (d *Database) DeletePost(id int) error {
 
 func (d *Database) GetPostsByTag(tagName string) ([]*models.Post, error) {
 	query := `
-		SELECT p.id, p.title, p.slug, p.content, p.html_content, p.status, p.created_at, p.updated_at 
+		SELECT p.id, p.title, p.slug, p.content, p.html_content, p.status, p.views, p.summary, p.cover, p.stage, p.created_at, p.updated_at 
 		FROM posts p
 		JOIN post_tags pt ON p.id = pt.post_id
 		JOIN tags t ON pt.tag_id = t.id
@@ -226,12 +224,10 @@ func (d *Database) GetPostsByTag(tagName string) ([]*models.Post, error) {
 
 	var posts []*models.Post
 	for rows.Next() {
-		post := &models.Post{}
-		var htmlContent sql.NullString
-		if err := rows.Scan(&post.ID, &post.Title, &post.Slug, &post.Content, &htmlContent, &post.Status, &post.CreatedAt, &post.UpdatedAt); err != nil {
+		post, err := scanPost(rows)
+		if err != nil {
 			return nil, err
 		}
-		post.HTMLContent = htmlContent.String
 		posts = append(posts, post)
 	}
 	return posts, nil

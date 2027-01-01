@@ -7,9 +7,9 @@ import (
 )
 
 type RSS struct {
-	XMLName     xml.Name `xml:"rss"`
-	Version     string   `xml:"version,attr"`
-	Channel     Channel  `xml:"channel"`
+	XMLName xml.Name `xml:"rss"`
+	Version string   `xml:"version,attr"`
+	Channel Channel  `xml:"channel"`
 }
 
 type Channel struct {
@@ -37,10 +37,7 @@ func (app *App) RSSFeed(w http.ResponseWriter, r *http.Request) {
 
 	// Site configuration (could be moved to settings DB later)
 	siteTitle := "Alex Treichler's Blog"
-	siteLink := "http://localhost:6060" // TODO: Make this configurable/dynamic based on Host header
-	if r.Host != "" {
-		siteLink = "http://" + r.Host // Simple protocol assumption, ideally use config
-	}
+	siteLink := baseURL(r)
 	siteDesc := "Personal website and blog of Alex Treichler."
 
 	rss := RSS{
@@ -53,11 +50,7 @@ func (app *App) RSSFeed(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, post := range posts {
-		// Create a snippet for description
-		desc := post.Content
-		if len(desc) > 200 {
-			desc = desc[:200] + "..."
-		}
+		desc := excerpt(post.Summary, post.Content, 200)
 
 		item := Item{
 			Title:       post.Title,
@@ -77,4 +70,3 @@ func (app *App) RSSFeed(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 	}
 }
-

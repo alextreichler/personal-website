@@ -23,8 +23,8 @@ func main() {
 
 	// Load Config
 	cfg := config.Load()
-	// cfg.Validate() // Optional for admin tool, but good practice. 
-	// However, admin tool might not need UploadPath created, etc. 
+	// cfg.Validate() // Optional for admin tool, but good practice.
+	// However, admin tool might not need UploadPath created, etc.
 	// Let's minimally use DBPath.
 
 	// Initialize Database

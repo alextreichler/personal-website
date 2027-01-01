@@ -11,6 +11,7 @@ type Config struct {
 	DBPath        string
 	UploadPath    string
 	StaticPath    string
+	DesignPath    string // uploaded HTML models; must stay outside StaticPath
 	SessionSecret string
 	SessionCookie string
 	Env           string
@@ -22,6 +23,7 @@ func Load() *Config {
 		DBPath:        getEnv("DB_PATH", "./data/site.db"),
 		UploadPath:    getEnv("UPLOAD_PATH", "web/static/uploads"),
 		StaticPath:    getEnv("STATIC_PATH", "./web/static"),
+		DesignPath:    getEnv("DESIGN_PATH", filepath.Join(filepath.Dir(getEnv("DB_PATH", "./data/site.db")), "designs")),
 		SessionSecret: getEnv("SESSION_SECRET", "default-insecure-secret-change-me"), // Provide default for dev, warn in prod
 		SessionCookie: getEnv("SESSION_COOKIE_NAME", "admin_session"),
 		Env:           getEnv("APP_ENV", "development"),
@@ -47,6 +49,11 @@ func (c *Config) Validate() {
 		os.Exit(1)
 	}
 	
+	if err := os.MkdirAll(c.DesignPath, 0755); err != nil {
+		slog.Error("Failed to create designs directory", "path", c.DesignPath, "error", err)
+		os.Exit(1)
+	}
+
 	// Ensure db directory exists
 	dbDir := filepath.Dir(c.DBPath)
 	if err := os.MkdirAll(dbDir, 0755); err != nil {

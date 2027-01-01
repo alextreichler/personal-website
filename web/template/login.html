@@ -1,22 +1,10 @@
-{{define "title"}}Login{{end}}
-
 {{define "content"}}
-    <h1>Admin Login</h1>
-    {{if .Error}}
-    <div style="color: red; margin-bottom: 1em; padding: 0.5em; border: 1px solid red; border-radius: 4px; background-color: #ffe6e6;">
-        {{.Error}}
-    </div>
-    {{end}}
-    <form action="/admin" method="POST">
-        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-        <div>
-            <label for="username">Username:</label>
-            <input type="text" id="username" name="username" required>
-        </div>
-        <div>
-            <label for="password">Password:</label>
-            <input type="password" id="password" name="password" required>
-        </div>
-        <button type="submit">Login</button>
-    </form>
+<section class="panel main alone"><form class="form narrow" action="/admin" method="POST">
+    <h1>Log in</h1>
+    {{if .Error}}<p class="notice bad" role="alert">That username and password don’t match.</p>{{end}}
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+    <label>Username <input name="username" autocomplete="username" autocapitalize="none" required></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">Log in</button>
+</form></section>
 {{end}}

@@ -1,35 +1,3 @@
-{{define "title"}}Error {{.StatusCode}}{{end}}
-
 {{define "content"}}
-<div class="error-container" style="text-align: center; padding: 100px 20px;">
-    <h1 style="font-size: 6rem; font-weight: 800; margin: 0; color: var(--accent-color); line-height: 1;">
-        {{.StatusCode}}
-    </h1>
-    <p style="font-size: 1.5rem; color: var(--text-color); margin: 20px 0 40px;">
-        {{if eq .StatusCode 404}}
-            Oops! This page seems to have drifted into the void.
-        {{else if eq .StatusCode 500}}
-            Something went wrong on our end. We're looking into it.
-        {{else}}
-            {{.Message}}
-        {{end}}
-    </p>
-    <a href="/" class="btn-home" style="
-        display: inline-block;
-        padding: 12px 30px;
-        background-color: var(--text-color);
-        color: var(--bg-color);
-        text-decoration: none;
-        border-radius: 50px;
-        font-weight: 600;
-        transition: transform 0.2s, opacity 0.2s;
-    ">Go Back Home</a>
-    
-    <style>
-        .btn-home:hover {
-            opacity: 0.9;
-            transform: translateY(-2px);
-        }
-    </style>
-</div>
+<section class="offcut"><h1>{{if eq .StatusCode 404}}That page isn’t here{{else}}{{.Message}}{{end}}</h1><p>It may have moved. Try <a href="/thoughts">thoughts</a>, <a href="/models">models</a> or the <a href="/">home page</a>.</p></section>
 {{end}}

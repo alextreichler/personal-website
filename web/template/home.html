@@ -1,95 +1,24 @@
-{{define "title"}}Home{{end}}
-
 {{define "content"}}
-<div class="home-content">
-    
-    <section class="hero">
-        {{.AboutHTML}}
-    </section>
-    
-    <div style="margin-top: 60px; margin-bottom: 30px; border-bottom: 1px solid var(--border-color);"></div>
-    
-    <h2 style="margin-bottom: 40px;">Latest Writing</h2>
-    
-            <div class="post-list">
-    
-        
-    
-                {{range .Posts}}
-    
-        
-    
-                <a href="/post/{{.Slug}}" class="post-card-link">
-                <article class="post-list-item">
-    
-        
-    
-                    <header class="post-header">
-    
-        
-    
-                        <h3>{{.Title}}</h3>
-    
-                        <div style="text-align: right; font-size: 0.85rem; color: var(--text-light);">
-                            <time class="post-date">{{.CreatedAt.Format "Jan 02, 2006"}}</time>
-                            <span style="margin: 0 5px;">•</span>
-                            <span>{{.ReadingTime}}</span>
-                        </div>
-    
-                    </header>
-
-                    {{if .Tags}}
-                    <div class="tags">
-                        {{range .Tags}}
-                        <span class="tag">#{{.}}</span>
-                        {{end}}
-                    </div>
-                    {{end}}
-    
-        
-    
-                </article>
-                </a>
-    
-        
-    
-                {{else}}
-    
-        
-    
-                <p>No posts yet.</p>
-    
-        
-    
-                {{end}}
-    
-        
-    
-            </div>
-    
-        
-    
-            <div class="pagination">
-                {{if .HasPrev}}
-                    <a href="/?page={{.PrevPage}}" class="pagination-link">&larr; Newer</a>
-                {{end}}
-                
-                <span class="pagination-info">Page {{.CurrentPage}} of {{.TotalPages}}</span>
-                
-                {{if .HasNext}}
-                    <a href="/?page={{.NextPage}}" class="pagination-link">Older &rarr;</a>
-                {{end}}
-            </div>
-    
-</div>
+{{with .Featured}}
+<section class="hole">
+    <h2><a href="/models/{{.Slug}}">{{.Title}}</a></h2>
+    {{if .Summary}}<p>{{.Summary}}</p>{{end}}
+    {{if .Spin}}
+    <div class="turn" style="background-image:url({{.Spin}})" role="slider" tabindex="0" aria-label="Turn {{.Title}}" aria-valuemin="0" aria-valuemax="23" aria-valuenow="5"></div>
+    <p class="hint">Drag to turn it, or <a href="/models/{{.Slug}}">open the full model</a></p>
+    {{else}}
+    {{if .Cover}}<a class="still" href="/models/{{.Slug}}"><img src="{{.Cover}}" alt="Picture of {{.Title}}"></a>{{end}}
+    <p class="hint"><a href="/models/{{.Slug}}">Open the model</a></p>
+    {{end}}
+</section>
 {{end}}
-    
-        
-    
-        
-
-        
-
-    
-
-    
+<section class="panel intro{{if not .Featured}} wide{{end}}"><h1>{{.Headline}}</h1><p>{{.Intro}}</p></section>
+{{with .Lead}}<div class="lead">{{template "tile" .}}</div>{{end}}
+{{range .Tiles}}{{template "tile" .}}{{end}}
+<div class="lists">
+{{if .Posts}}<section class="panel list"><h2>Thoughts</h2><ul>{{range .Posts}}<li><a href="/post/{{.Slug}}">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
+{{if .Designs}}<section class="panel list"><h2>Models</h2><ul>{{range .Designs}}<li><a href="/models/{{.Slug}}">{{.Title}}</a></li>{{end}}</ul></section>{{end}}
+{{if .Projects}}<section class="panel list"><h2>Projects</h2><ul>{{range .Projects}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul></section>{{end}}
+</div>
+{{if .Offcuts}}<section class="offcut"><h2>Offcuts</h2><p>Ideas too small to be a post yet.</p><ul>{{range .Offcuts}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+{{end}}

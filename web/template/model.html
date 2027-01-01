@@ -1,0 +1,11 @@
+{{define "content"}}
+<div class="full">{{template "viewer" .}}</div>
+{{with .Design.DetailList}}<section class="panel side list"><h2>Details</h2><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></section>{{end}}
+<article class="panel main{{if not .Design.DetailList}} alone{{end}}"><div class="prose">
+    {{if eq .Design.Status "draft"}}<p class="notice">Draft. Only you can see this page.</p>{{end}}
+    <h1>{{.Design.Title}}</h1>
+    {{if .Design.Summary}}<p class="lede">{{.Design.Summary}}</p>{{end}}
+    {{.NotesHTML}}
+    <p class="meta">Updated {{.Design.UpdatedAt.Format "January 2, 2006"}}</p>
+</div></article>
+{{end}}

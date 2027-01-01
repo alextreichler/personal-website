@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
-	"html/template"
 	"log/slog"
 	"net/http"
 	"strconv" // Added this import
@@ -11,15 +11,16 @@ import (
 	"time"
 
 	"github.com/alextreichler/personal-website/internal/models"
-	"github.com/microcosm-cc/bluemonday"
 	"github.com/yuin/goldmark"
 	highlighting "github.com/yuin/goldmark-highlighting/v2"
+	"github.com/yuin/goldmark/parser"
 	"golang.org/x/net/html"
 )
 
 // Helper to get a configured Goldmark instance
 func getMarkdown() goldmark.Markdown {
 	return goldmark.New(
+		goldmark.WithParserOptions(parser.WithAutoHeadingID()),
 		goldmark.WithExtensions(
 			highlighting.NewHighlighting(
 				highlighting.WithStyle("dracula"),
@@ -36,48 +37,45 @@ func (app *App) ViewPost(w http.ResponseWriter, r *http.Request) {
 		app.NotFound(w, r)
 		return
 	}
+	app.renderPost(w, r, post)
+}
 
-	var safeHTML string
-	if post.HTMLContent != "" {
-		// Use cached content
-		safeHTML = post.HTMLContent
-	} else {
-		// Fallback: Render on the fly
-		var buf bytes.Buffer
-		md := getMarkdown()
-		if err := md.Convert([]byte(post.Content), &buf); err != nil {
+// AdminPreviewPost shows a saved post, including drafts, as visitors would see it.
+func (app *App) AdminPreviewPost(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.URL.Query().Get("id"))
+	if err != nil {
+		app.NotFound(w, r)
+		return
+	}
+	post, err := app.DB.GetPostByID(id)
+	if err != nil {
+		app.NotFound(w, r)
+		return
+	}
+	app.renderPost(w, r, post)
+}
+
+func (app *App) renderPost(w http.ResponseWriter, r *http.Request, post *models.Post) {
+	content := post.HTMLContent
+	if content == "" {
+		var err error
+		if content, err = renderMarkdown(post.Content); err != nil {
 			slog.Error("Error rendering markdown", "error", err)
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		
-p := bluemonday.UGCPolicy()
-		p.AllowAttrs("style").OnElements("pre", "code", "span")
-		safeHTML = p.Sanitize(buf.String())
-		
-		// Inject loading="lazy" into images
-		safeHTML = strings.ReplaceAll(safeHTML, "<img ", "<img loading=\"lazy\" ")
-		
-		// Inject srcset for responsive images
-		safeHTML = injectSrcset(safeHTML)
 	}
 
-	// Create description snippet (first 150 chars)
-	desc := post.Content
-	if len(desc) > 150 {
-		desc = desc[:150] + "..."
-	}
-
-	data := map[string]interface{}{
+	app.Render(w, r, "post.html", map[string]interface{}{
 		"Post":            post,
-		"ContentHTML":     template.HTML(safeHTML),
+		"Nav":             "thoughts",
+		"Contents":        tableOfContents(content),
+		"ContentHTML":     safe(app.expandEmbeds(content, app.isLoggedIn(r))),
 		"PageTitle":       post.Title,
-		"MetaDescription": desc,
-	}
-
-	app.Render(w, r, "post.html", data)
+		"MetaDescription": excerpt(post.Summary, post.Content, 150),
+		"MetaImage":       absolute(r, post.Cover),
+	})
 }
-
 
 func (app *App) AdminListPosts(w http.ResponseWriter, r *http.Request) {
 	posts, err := app.DB.GetAllPosts()
@@ -94,13 +92,12 @@ func (app *App) AdminListPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) AdminNewPost(w http.ResponseWriter, r *http.Request) {
-	data := make(map[string]interface{})
-	app.Render(w, r, "admin_post_new.html", data)
+	app.renderPostForm(w, r, &models.Post{Status: "draft", Stage: "rough"})
 }
 
 func (app *App) AdminCreatePost(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
+	err := r.ParseMultipartForm(8 << 20)
+	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
@@ -143,39 +140,25 @@ func (app *App) AdminCreatePost(w http.ResponseWriter, r *http.Request) {
 		Views:     0,
 	}
 
-	// Render Markdown to HTML for caching
-	var buf bytes.Buffer
-	md := getMarkdown()
-	if err := md.Convert([]byte(content), &buf); err == nil {
-		p := bluemonday.UGCPolicy()
-		p.AllowAttrs("style").OnElements("pre", "code", "span")
-		safeHTML := p.Sanitize(buf.String())
-		safeHTML = strings.ReplaceAll(safeHTML, "<img ", "<img loading=\"lazy\" ")
-		safeHTML = injectSrcset(safeHTML)
-		post.HTMLContent = safeHTML
+	if post.HTMLContent, err = renderMarkdown(content); err != nil {
+		slog.Error("Error rendering markdown", "error", err)
+	}
+	if err := app.applyPostExtras(r, post); err != nil {
+		http.Error(w, "Picture not saved: "+err.Error()+". Go back to keep editing.", http.StatusUnprocessableEntity)
+		return
 	}
 
-	// We need the ID to set tags, so CreatePost must return the ID or update the struct
-	// Assuming CreatePost in db.go uses LastInsertId and likely doesn't return it easily
-	// Let's modify CreatePost in db.go to return ID or we assume title+slug is unique enough?
-	// Better: Update CreatePost to use LastInsertId. 
-	// For now, let's modify db.go CreatePost signature first, OR fetch it back.
-	// Let's fetch it back by slug since slug is unique.
-	
 	if err := app.DB.CreatePost(post); err != nil {
 		slog.Error("Error creating post", "error", err)
 		http.Error(w, "Error creating post", http.StatusInternalServerError)
 		return
 	}
-	
-	// Fetch back to get ID
-	createdPost, err := app.DB.GetPostBySlug(post.Slug)
-	if err == nil {
-		tags := strings.Split(tagsInput, ",")
-		app.DB.SetPostTags(createdPost.ID, tags)
+
+	if err := app.DB.SetPostTags(post.ID, strings.Split(tagsInput, ",")); err != nil {
+		slog.Error("Error saving tags", "error", err)
 	}
 
-	http.Redirect(w, r, "/admin/posts", http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/admin/posts/edit?id=%d&saved=1", post.ID), http.StatusSeeOther)
 }
 
 func slugify(s string) string {
@@ -217,14 +200,14 @@ func injectSrcset(htmlContent string) string {
 			// Expected format: .../optimized/optimized_UUID.webp
 			if strings.Contains(src, "/optimized/optimized_") && strings.HasSuffix(src, ".webp") {
 				base := strings.TrimSuffix(src, ".webp")
-				
+
 				// Construct srcset
 				// We have: base.webp (1200w), base_800w.webp, base_400w.webp
 				srcset := fmt.Sprintf("%s_400w.webp 400w, %s_800w.webp 800w, %s.webp 1200w", base, base, base)
-				
+
 				// Add srcset attribute
 				n.Attr = append(n.Attr, html.Attribute{Key: "srcset", Val: srcset})
-				
+
 				// Add sizes attribute
 				sizes := "(max-width: 600px) 400px, (max-width: 900px) 800px, 1200px"
 				n.Attr = append(n.Attr, html.Attribute{Key: "sizes", Val: sizes})
@@ -240,14 +223,14 @@ func injectSrcset(htmlContent string) string {
 	if err := html.Render(&buf, doc); err != nil {
 		return htmlContent
 	}
-	
+
 	// html.Render wraps content in <html><head></head><body>...</body></html> if it's a full doc,
 	// or just nodes. Since we parsed a fragment (likely), html.Parse might add html/body tags.
 	// Let's check. html.Parse usually expects a full doc.
 	// For fragments, we should traverse the body's children.
 	// However, simple hack: render and strip the tags if they were added, or just return the body content.
 	// Actually, for post content, it's a fragment. html.Parse will put it in <html><body>...
-	
+
 	// Correct approach for fragment:
 	// Find <body> and render its children
 	var body *html.Node
@@ -262,7 +245,7 @@ func injectSrcset(htmlContent string) string {
 		}
 	}
 	findBody(doc)
-	
+
 	if body != nil {
 		var bodyBuf bytes.Buffer
 		for c := body.FirstChild; c != nil; c = c.NextSibling {
@@ -288,17 +271,46 @@ func (app *App) AdminEditPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := map[string]interface{}{
-		"Post":       post,
-		"TagsString": strings.Join(post.Tags, ", "),
-	}
+	app.renderPostForm(w, r, post)
+}
 
-	app.Render(w, r, "admin_post_edit.html", data)
+func (app *App) renderPostForm(w http.ResponseWriter, r *http.Request, post *models.Post) {
+	designs, err := app.DB.GetDesigns(false)
+	if err != nil {
+		slog.Error("Error fetching models", "error", err)
+	}
+	title := "Edit post"
+	if post.ID == 0 {
+		title = "New post"
+	}
+	app.Render(w, r, "admin_post_form.html", map[string]interface{}{
+		"PageTitle": title, "Post": post, "TagsString": strings.Join(post.Tags, ", "),
+		"Designs": designs, "Saved": r.URL.Query().Get("saved") != "",
+	})
+}
+
+// applyPostExtras copies the summary, stage and cover picture from the form.
+func (app *App) applyPostExtras(r *http.Request, post *models.Post) error {
+	post.Summary = strings.TrimSpace(r.FormValue("summary"))
+	post.Stage = "rough"
+	if s := r.FormValue("stage"); s == "sanded" || s == "finished" {
+		post.Stage = s
+	}
+	cover, err := app.saveImage(r, "cover")
+	if err != nil {
+		return err
+	}
+	if cover != "" {
+		post.Cover = cover
+	} else if r.FormValue("remove_cover") == "1" {
+		post.Cover = ""
+	}
+	return nil
 }
 
 func (app *App) AdminUpdatePost(w http.ResponseWriter, r *http.Request) {
-	err := r.ParseForm()
-	if err != nil {
+	err := r.ParseMultipartForm(8 << 20)
+	if err != nil && !errors.Is(err, http.ErrNotMultipart) {
 		http.Error(w, "Bad Request", http.StatusBadRequest)
 		return
 	}
@@ -352,19 +364,15 @@ func (app *App) AdminUpdatePost(w http.ResponseWriter, r *http.Request) {
 		post.Slug = slugify(slug) // Ensure user-provided slug is also slugified
 	}
 	post.UpdatedAt = now
-	
-	// Render Markdown to HTML for caching
-	var buf bytes.Buffer
-	md := getMarkdown()
-	if err := md.Convert([]byte(content), &buf); err == nil {
-		p := bluemonday.UGCPolicy()
-		p.AllowAttrs("style").OnElements("pre", "code", "span")
-		safeHTML := p.Sanitize(buf.String())
-		safeHTML = strings.ReplaceAll(safeHTML, "<img ", "<img loading=\"lazy\" ")
-		safeHTML = injectSrcset(safeHTML)
-		post.HTMLContent = safeHTML
+
+	if post.HTMLContent, err = renderMarkdown(content); err != nil {
+		slog.Error("Error rendering markdown", "error", err)
 	}
-	
+	if err := app.applyPostExtras(r, post); err != nil {
+		http.Error(w, "Picture not saved: "+err.Error()+". Go back to keep editing.", http.StatusUnprocessableEntity)
+		return
+	}
+
 	// --- End Input Validation ---
 
 	err = app.DB.UpdatePost(post)
@@ -380,7 +388,7 @@ func (app *App) AdminUpdatePost(w http.ResponseWriter, r *http.Request) {
 		slog.Error("Error updating tags", "error", err)
 	}
 
-	http.Redirect(w, r, "/admin/posts", http.StatusSeeOther)
+	http.Redirect(w, r, fmt.Sprintf("/admin/posts/edit?id=%d&saved=1", post.ID), http.StatusSeeOther)
 }
 
 func (app *App) AdminDeletePost(w http.ResponseWriter, r *http.Request) {

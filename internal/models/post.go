@@ -24,6 +24,9 @@ type Post struct {
 	Status      string // "draft", "published"
 	Tags        []string
 	Views       int
+	Summary     string // shown on tiles and in link previews
+	Cover       string // public image path
+	Stage       string // "rough", "sanded", "finished"
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }

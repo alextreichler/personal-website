@@ -1,0 +1,11 @@
+{{define "content"}}
+{{template "adminnav" .}}
+<section class="panel main alone"><h1>Models</h1>
+    <p class="actions"><a class="btn primary" href="/admin/models/new">Add a model</a></p>
+    <ul class="rows">{{range .Designs}}<li>
+        <a href="/admin/models/edit?id={{.ID}}">{{.Title}}</a>
+        <span>{{.Status}}{{if .Featured}}, large on the home page{{end}}, updated {{.UpdatedAt.Format "Jan 2, 2006"}}</span>
+        <form action="/admin/models/delete" method="POST" data-confirm="Delete “{{.Title}}”? Posts that show it will skip it."><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="id" value="{{.ID}}"><button type="submit">Delete</button></form>
+    </li>{{else}}<li>No models yet. Add one from a single HTML file.</li>{{end}}</ul>
+</section>
+{{end}}

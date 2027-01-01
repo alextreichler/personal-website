@@ -135,7 +135,7 @@ func (app *App) AdminUploadImage(w http.ResponseWriter, r *http.Request) {
 		if img.Bounds().Dx() > width {
 			resizedImg = imaging.Resize(img, width, 0, imaging.Lanczos)
 		}
-		
+
 		filename := baseFilename + suffix + ".webp"
 		filePath := filepath.Join(app.Config.UploadPath, "optimized", filename)
 
@@ -147,13 +147,13 @@ func (app *App) AdminUploadImage(w http.ResponseWriter, r *http.Request) {
 	// Generate 3 sizes
 	// 1. Large/Default (1200w) - Keep original naming convention (no suffix) for backward compat
 	saveVariant(1200, "")
-	
+
 	// 2. Medium (800w)
 	saveVariant(800, "_800w")
 
 	// 3. Small (400w)
 	saveVariant(400, "_400w")
-	
+
 	// --- End Image Optimization ---
 
 	http.Redirect(w, r, "/admin/media", http.StatusSeeOther)

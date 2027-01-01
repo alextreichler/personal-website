@@ -6,16 +6,11 @@ import (
 )
 
 func (app *App) AdminEditAbout(w http.ResponseWriter, r *http.Request) {
-	aboutContent, err := app.DB.GetSetting("about")
-	if err != nil {
-		aboutContent = "" // Handle error or empty appropriately
-	}
-
-	data := map[string]interface{}{
-		"Content": aboutContent,
-	}
-
-	app.Render(w, r, "admin_about.html", data)
+	app.Render(w, r, "admin_about.html", map[string]interface{}{
+		"PageTitle": "Home and About", "Saved": r.URL.Query().Get("saved") != "",
+		"About": app.setting("about"), "Headline": app.setting("headline"), "Intro": app.setting("intro"),
+		"Projects": app.setting("projects"), "Offcuts": app.setting("offcuts"),
+	})
 }
 
 func (app *App) AdminUpdateAbout(w http.ResponseWriter, r *http.Request) {
@@ -25,13 +20,13 @@ func (app *App) AdminUpdateAbout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	content := r.FormValue("content")
-	err = app.DB.UpdateSetting("about", content)
-	if err != nil {
-		slog.Error("Error updating about setting", "error", err)
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
+	for _, key := range []string{"about", "headline", "intro", "projects", "offcuts"} {
+		if err := app.DB.UpdateSetting(key, r.FormValue(key)); err != nil {
+			slog.Error("Error updating setting", "key", key, "error", err)
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
 	}
 
-	http.Redirect(w, r, "/admin/dashboard", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/about?saved=1", http.StatusSeeOther)
 }

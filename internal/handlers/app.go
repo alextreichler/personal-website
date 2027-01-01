@@ -1,21 +1,20 @@
 package handlers
 
 import (
-	"bytes"
+	"crypto/sha256"
+	"fmt"
 	"html/template"
 	"log/slog"
 	"net/http"
 	"os"
-	"strconv"
+	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/alextreichler/personal-website/internal/auth"
 	"github.com/alextreichler/personal-website/internal/config"
 	"github.com/alextreichler/personal-website/internal/middleware"
 	"github.com/alextreichler/personal-website/internal/repository"
-	"github.com/microcosm-cc/bluemonday"
-	"github.com/yuin/goldmark"
-	highlighting "github.com/yuin/goldmark-highlighting/v2"
 )
 
 type App struct {
@@ -28,13 +27,19 @@ func NewApp(db *repository.Database, cfg *config.Config) *App {
 	// Pre-compile templates into a cache
 	cache := make(map[string]*template.Template)
 
+	funcs := template.FuncMap{"asset": assetURLs(cfg.StaticPath)}
+
 	pages := []string{
 		"home.html",
 		"login.html",
 		"dashboard.html",
 		"admin_posts.html",
-		"admin_post_new.html",
-		"admin_post_edit.html",
+		"admin_post_form.html",
+		"admin_models.html",
+		"admin_model_form.html",
+		"list.html",
+		"model.html",
+		"about.html",
 		"admin_about.html",
 		"admin_media.html",
 		"post.html",
@@ -44,13 +49,13 @@ func NewApp(db *repository.Database, cfg *config.Config) *App {
 
 	for _, page := range pages {
 		name := page
-		
+
 		// Corrected: Ensure paths are explicit relative to the project root.
 		// The error suggests "web/template/" might be prefixed again internally.
 		// By providing the full relative paths directly, we avoid filepath.Join's
 		// potential for unexpected behavior with ParseFiles in this context.
 		// TODO: Use cfg.StaticPath logic if templates move, but they are in template/ not static/
-		ts, err := template.ParseFiles("web/template/base.html", "web/template/"+page)
+		ts, err := template.New("base.html").Funcs(funcs).ParseFiles("web/template/base.html", "web/template/partials.html", "web/template/"+page)
 		if err != nil {
 			slog.Error("Error parsing template", "name", name, "error", err)
 			os.Exit(1)
@@ -63,6 +68,26 @@ func NewApp(db *repository.Database, cfg *config.Config) *App {
 		DB:            db,
 		TemplateCache: cache,
 		Config:        cfg,
+	}
+}
+
+// assetURLs returns a template function that adds a content hash to static file
+// links. They are cached for a year, so a changed file needs a new address.
+func assetURLs(dir string) func(string) string {
+	var mu sync.Mutex
+	cache := map[string]string{}
+	return func(name string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if u, ok := cache[name]; ok {
+			return u
+		}
+		u := "/static/" + name
+		if b, err := os.ReadFile(filepath.Join(dir, name)); err == nil {
+			u += fmt.Sprintf("?v=%x", sha256.Sum256(b))[:13]
+		}
+		cache[name] = u
+		return u
 	}
 }
 
@@ -110,73 +135,6 @@ func (app *App) Render(w http.ResponseWriter, r *http.Request, name string, data
 	}
 }
 
-func (app *App) Home(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		app.NotFound(w, r)
-		return
-	}
-
-	// Pagination
-	pageStr := r.URL.Query().Get("page")
-	page, err := strconv.Atoi(pageStr)
-	if err != nil || page < 1 {
-		page = 1
-	}
-	limit := 5
-	offset := (page - 1) * limit
-
-	posts, err := app.DB.GetPublishedPosts(limit, offset)
-	if err != nil {
-		slog.Error("Error fetching posts", "error", err)
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	totalPosts, err := app.DB.CountPublishedPosts()
-	if err != nil {
-		slog.Error("Error counting posts", "error", err)
-		// Non-fatal, proceed with whatever we have
-	}
-	totalPages := (totalPosts + limit - 1) / limit
-
-	aboutContent, err := app.DB.GetSetting("about")
-	if err != nil {
-		aboutContent = "Welcome! (Edit this in admin)"
-	}
-
-	var aboutBuf bytes.Buffer
-	md := goldmark.New(
-		goldmark.WithExtensions(
-			highlighting.NewHighlighting(
-				highlighting.WithStyle("dracula"),
-			),
-		),
-	)
-	if err := md.Convert([]byte(aboutContent), &aboutBuf); err != nil {
-		slog.Error("Error rendering about markdown", "error", err)
-	}
-
-	// Sanitize HTML
-	p := bluemonday.UGCPolicy()
-	p.AllowAttrs("style").OnElements("pre", "code", "span")
-	safeAboutHTML := p.Sanitize(aboutBuf.String())
-
-	data := map[string]interface{}{
-		"Posts":           posts,
-		"AboutHTML":       template.HTML(safeAboutHTML),
-		"PageTitle":       "Home",
-		"MetaDescription": "Welcome to the personal website and blog of Alex Treichler. Read my latest thoughts on technology and more.",
-		"CurrentPage":     page,
-		"TotalPages":      totalPages,
-		"HasNext":         page < totalPages,
-		"HasPrev":         page > 1,
-		"NextPage":        page + 1,
-		"PrevPage":        page - 1,
-	}
-
-	app.Render(w, r, "home.html", data)
-}
-
 func (app *App) RenderError(w http.ResponseWriter, r *http.Request, status int, message string) {
 	w.WriteHeader(status)
 	data := map[string]interface{}{
@@ -190,6 +148,3 @@ func (app *App) RenderError(w http.ResponseWriter, r *http.Request, status int, 
 func (app *App) NotFound(w http.ResponseWriter, r *http.Request) {
 	app.RenderError(w, r, http.StatusNotFound, "Page Not Found")
 }
-
-
-	

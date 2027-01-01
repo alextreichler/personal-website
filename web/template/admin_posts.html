@@ -1,47 +1,11 @@
-{{define "title"}}Manage Posts{{end}}
-
 {{define "content"}}
-    <h1>Manage Posts</h1>
-    <a href="/admin/posts/new" class="button">Write New Post</a>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>Title</th>
-                <th>Status</th>
-                <th>Views</th>
-                <th>Created At</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            {{range .Posts}}
-            <tr>
-                <td>{{.Title}}</td>
-                <td>
-                    {{if eq .Status "published"}}
-                        <span class="status-published">Published</span>
-                    {{else}}
-                        <span class="status-draft">Draft</span>
-                    {{end}}
-                </td>
-                <td>{{.Views}}</td>
-                <td>{{.CreatedAt.Format "Jan 02, 2006"}}</td>
-                <td>
-                    <a href="/admin/posts/edit?id={{.ID}}">Edit</a> | 
-                    <form action="/admin/posts/delete" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure?');">
-                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-                        <input type="hidden" name="id" value="{{.ID}}">
-                        <button type="submit" class="btn-danger-link">Delete</button>
-                    </form>
-                </td>
-            </tr>
-            {{else}}
-            <tr>
-                <td colspan="4">No posts found.</td>
-            </tr>
-            {{end}}
-        </tbody>
-    </table>
-    <p><a href="/admin/dashboard">Back to Dashboard</a></p>
+{{template "adminnav" .}}
+<section class="panel main alone"><h1>Posts</h1>
+    <p class="actions"><a class="btn primary" href="/admin/posts/new">Write a post</a></p>
+    <ul class="rows">{{range .Posts}}<li>
+        <a href="/admin/posts/edit?id={{.ID}}">{{.Title}}</a>
+        <span>{{.Status}}, {{.Stage}}, {{.Views}} views, {{.CreatedAt.Format "Jan 2, 2006"}}</span>
+        <form action="/admin/posts/delete" method="POST" data-confirm="Delete “{{.Title}}”?"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="id" value="{{.ID}}"><button type="submit">Delete</button></form>
+    </li>{{else}}<li>No posts yet.</li>{{end}}</ul>
+</section>
 {{end}}

@@ -1,0 +1,26 @@
+{{define "content"}}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.20.0/dist/easymde.min.css">
+{{template "adminnav" .}}
+<section class="panel main alone"><form class="form" action="/admin/posts/{{if .Post.ID}}edit{{else}}new{{end}}" method="POST" enctype="multipart/form-data">
+    <h1>{{.PageTitle}}</h1>
+    {{if .Saved}}<p class="notice" role="status">Saved. <a href="/admin/posts/preview?id={{.Post.ID}}">{{if eq .Post.Status "draft"}}Preview the draft{{else}}See the post{{end}}</a></p>{{end}}
+    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}"><input type="hidden" name="id" value="{{.Post.ID}}">
+    <label>Title <input name="title" value="{{.Post.Title}}" required></label>
+    {{if .Designs}}<div class="insert"><label>Add a model <select id="model-pick">{{range .Designs}}<option value="{{.Slug}}">{{.Title}}{{if eq .Status "draft"}} (draft){{end}}</option>{{end}}</select></label><button id="model-insert" type="button">Insert at cursor</button></div>
+    {{else}}<p>Add a model in <a href="/admin/models/new">Models</a> and you can place it in posts from here.</p>{{end}}
+    <label for="content">Post <small>Markdown</small></label><textarea id="content" name="content" rows="14" data-draft="{{if not .Post.ID}}new_post_content{{end}}">{{.Post.Content}}</textarea>
+    <label>Summary <small>One sentence, shown on tiles. Left empty, the opening lines are used.</small> <input name="summary" value="{{.Post.Summary}}" maxlength="200"></label>
+    <div class="pair">
+        <label>Stage <select name="stage"><option value="rough">Rough: a first pass</option><option value="sanded"{{if eq .Post.Stage "sanded"}} selected{{end}}>Sanded: come back to it</option><option value="finished"{{if eq .Post.Stage "finished"}} selected{{end}}>Finished: I stand by it</option></select></label>
+        <label>Status <select name="status"><option value="draft">Draft</option><option value="published"{{if eq .Post.Status "published"}} selected{{end}}>Published</option></select></label>
+        <label>Tags <small>Separated by commas</small> <input name="tags" value="{{.TagsString}}"></label>
+        <label>Web address <small>Left empty, it comes from the title.</small> <input name="slug" value="{{.Post.Slug}}"></label>
+    </div>
+    <label>Picture <small>Shown on the tile and above the post.</small> <input type="file" name="cover" accept="image/*"></label>
+    {{if .Post.Cover}}<img class="thumb" src="{{.Post.Cover}}" alt="Current picture"><label class="check"><input type="checkbox" name="remove_cover" value="1"> Remove picture</label>{{end}}
+    <p class="actions"><button class="primary" type="submit">Save post</button> <a href="/admin/posts">Back to posts</a></p>
+</form></section>
+<script src="https://cdn.jsdelivr.net/npm/easymde@2.20.0/dist/easymde.min.js"></script>
+<script src="{{asset "editor.js"}}"></script>
+{{end}}

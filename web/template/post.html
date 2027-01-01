@@ -1,35 +1,16 @@
-{{define "title"}}{{.Post.Title}}{{end}}
-
 {{define "content"}}
-<div class="post-layout">
-    <article>
-        <header>
-            <h1>{{.Post.Title}}</h1>
-            <p>
-                <small>
-                    Posted on {{.Post.CreatedAt.Format "January 02, 2006"}}
-                    <span style="margin: 0 5px;">•</span>
-                    {{.Post.ReadingTime}}
-                </small>
-                {{if .Post.ShowUpdated}}
-                <br>
-                <small>Last updated on {{.Post.UpdatedAt.Format "January 02, 2006"}}</small>
-                {{end}}
-            </p>
-            {{if .Post.Tags}}
-            <div class="tags" style="justify-content: center; margin-top: 15px;">
-                {{range .Post.Tags}}
-                <span class="tag">#{{.}}</span>
-                {{end}}
-            </div>
-            {{end}}
-        </header>
-        
-        <div class="content">
-            {{.ContentHTML}}
-        </div>
-    </article>
-
-    <p><a href="/">Back to Home</a></p>
-</div>
+{{if .Contents}}<aside class="panel side"><details class="toc" open><summary>On this page</summary><ol>{{range .Contents}}<li><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ol></details></aside>{{end}}
+<article class="panel main{{if not .Contents}} alone{{end}}"><div class="prose">
+    {{if eq .Post.Status "draft"}}<p class="notice">Draft. Only you can see this page.</p>{{end}}
+    <h1>{{.Post.Title}}</h1>
+    <dl class="facts">
+        <div><dt>Started</dt><dd>{{.Post.CreatedAt.Format "January 2006"}}</dd></div>
+        {{if .Post.ShowUpdated}}<div><dt>Last worked on</dt><dd>{{.Post.UpdatedAt.Format "January 2006"}}</dd></div>{{end}}
+        <div><dt>Stage</dt><dd>{{.Post.Stage}}</dd></div>
+        <div><dd>{{.Post.ReadingTime}}</dd></div>
+    </dl>
+    {{if .Post.Cover}}<img class="cover" src="{{.Post.Cover}}" alt="">{{end}}
+    {{.ContentHTML}}
+    {{if .Post.Tags}}<p class="meta">Tagged {{range $i, $t := .Post.Tags}}{{if $i}}, {{end}}{{$t}}{{end}}</p>{{end}}
+</div></article>
 {{end}}
