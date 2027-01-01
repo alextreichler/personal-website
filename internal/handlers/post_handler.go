@@ -68,7 +68,7 @@ func (app *App) renderPost(w http.ResponseWriter, r *http.Request, post *models.
 
 	app.Render(w, r, "post.html", map[string]interface{}{
 		"Post":            post,
-		"Nav":             "thoughts",
+		"Nav":             "blog",
 		"Contents":        tableOfContents(content),
 		"ContentHTML":     safe(app.expandEmbeds(content, app.isLoggedIn(r))),
 		"PageTitle":       post.Title,
@@ -92,7 +92,7 @@ func (app *App) AdminListPosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *App) AdminNewPost(w http.ResponseWriter, r *http.Request) {
-	app.renderPostForm(w, r, &models.Post{Status: "draft", Stage: "rough"})
+	app.renderPostForm(w, r, &models.Post{Status: "draft", Kind: "thought", Stage: "rough"})
 }
 
 func (app *App) AdminCreatePost(w http.ResponseWriter, r *http.Request) {
@@ -289,9 +289,13 @@ func (app *App) renderPostForm(w http.ResponseWriter, r *http.Request, post *mod
 	})
 }
 
-// applyPostExtras copies the summary, stage and cover picture from the form.
+// applyPostExtras copies the summary, kind, stage and cover picture from the form.
 func (app *App) applyPostExtras(r *http.Request, post *models.Post) error {
 	post.Summary = strings.TrimSpace(r.FormValue("summary"))
+	post.Kind = "thought"
+	if r.FormValue("kind") == "project" {
+		post.Kind = "project"
+	}
 	post.Stage = "rough"
 	if s := r.FormValue("stage"); s == "sanded" || s == "finished" {
 		post.Stage = s

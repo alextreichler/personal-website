@@ -17,7 +17,14 @@ type tile struct {
 }
 
 func postTile(p *models.Post) tile {
-	return tile{"/post/" + p.Slug, p.Title, excerpt(p.Summary, p.Content, 110), p.Cover, "Thought, " + p.Stage + ", " + p.CreatedAt.Format("January 2006"), p.CreatedAt}
+	return tile{"/post/" + p.Slug, p.Title, excerpt(p.Summary, p.Content, 110), p.Cover, kindLabel(p.Kind) + ", " + p.Stage + ", " + p.CreatedAt.Format("January 2006"), p.CreatedAt}
+}
+
+func kindLabel(kind string) string {
+	if kind == "project" {
+		return "Project"
+	}
+	return "Thought"
 }
 
 func designTile(d *models.Design) tile {
@@ -34,7 +41,7 @@ func absolute(r *http.Request, path string) string {
 // Text on the home page, editable at /admin/about.
 var settingDefaults = map[string]string{
 	"headline": "I make things, then write down what I learned",
-	"intro":    "Furniture plans in 3D, a home server cluster, small web tools and the thoughts that come with them.",
+	"intro":    "Furniture plans in 3D, a home server cluster, small web tools and whatever else is on my mind.",
 	"projects": "Kubernetes visualizer | https://k8svis.neon.toys\nHomelab | https://github.com/alextreichler/homelab\nThis website | https://github.com/alextreichler/personal-website",
 	"offcuts":  "",
 }
@@ -107,23 +114,34 @@ func (app *App) Home(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (app *App) Thoughts(w http.ResponseWriter, r *http.Request) {
+// Blog lists every post, or only one kind with ?kind=project or ?kind=thought.
+func (app *App) Blog(w http.ResponseWriter, r *http.Request) {
 	posts, err := app.DB.GetPublishedPosts(1000, 0)
 	if err != nil {
 		slog.Error("Error fetching posts", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
+	kind := r.URL.Query().Get("kind")
+	if kind != "project" && kind != "thought" {
+		kind = ""
+	}
 	var tiles []tile
 	for _, p := range posts {
-		tiles = append(tiles, postTile(p))
+		if kind == "" || p.Kind == kind {
+			tiles = append(tiles, postTile(p))
+		}
 	}
-	app.Render(w, r, "list.html", map[string]interface{}{
-		"PageTitle": "Thoughts", "Nav": "thoughts", "Heading": "Thoughts", "Tiles": tiles,
-		"MetaDescription": "Notes and posts by Alex Treichler.",
+	data := map[string]interface{}{
+		"PageTitle": "Blog", "Nav": "blog", "Heading": "Blog", "Tiles": tiles, "Kind": kind, "Filter": len(posts) > 0,
+		"MetaDescription": "Projects and thoughts by Alex Treichler.",
 		"Note":            "Rough is a first pass. Sanded means I have come back to it. Finished means I stand by it.",
 		"Empty":           "Nothing published yet.",
-	})
+	}
+	if kind != "" {
+		data["Empty"] = "No " + kind + "s published yet."
+	}
+	app.Render(w, r, "list.html", data)
 }
 
 func (app *App) About(w http.ResponseWriter, r *http.Request) {

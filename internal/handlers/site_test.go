@@ -98,7 +98,7 @@ func TestModelLifecycle(t *testing.T) {
 	if b := get(app.ViewPost, "/post/hello", "", false).Body.String(); strings.Count(b, `data-src="/models/my-box/file"`) != 1 {
 		t.Error("published model should appear once; the one in code stays as text")
 	}
-	for name, h := range map[string]http.HandlerFunc{"/": app.Home, "/models": app.ListDesigns, "/thoughts": app.Thoughts, "/about": app.About} {
+	for name, h := range map[string]http.HandlerFunc{"/": app.Home, "/models": app.ListDesigns, "/blog": app.Blog, "/about": app.About} {
 		if w := get(h, name, "", false); w.Code != 200 || !strings.Contains(w.Body.String(), "</html>") {
 			t.Errorf("%s: %d, or page cut short", name, w.Code)
 		}
@@ -134,6 +134,19 @@ func TestDesignPathIsNotPublic(t *testing.T) {
 	t.Setenv("DB_PATH", "/app/data/treichler.db")
 	if p := config.Load().DesignPath; p != "/app/data/designs" {
 		t.Errorf("got %s", p)
+	}
+}
+
+func TestBlogFiltersByKind(t *testing.T) {
+	app := testApp(t)
+	for _, k := range []string{"project", "thought"} {
+		post(t, app.AdminCreatePost, map[string]string{"title": "A " + k, "content": "x", "status": "published", "kind": k}, nil)
+	}
+	for q, want := range map[string][2]bool{"": {true, true}, "?kind=project": {true, false}, "?kind=thought": {false, true}, "?kind=junk": {true, true}} {
+		b := get(app.Blog, "/blog"+q, "", false).Body.String()
+		if got := [2]bool{strings.Contains(b, "/post/a-project"), strings.Contains(b, "/post/a-thought")}; got != want {
+			t.Errorf("%q: got %v, want %v", q, got, want)
+		}
 	}
 }
 

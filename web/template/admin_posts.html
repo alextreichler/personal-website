@@ -4,7 +4,7 @@
     <p class="actions"><a class="btn primary" href="/admin/posts/new">Write a post</a></p>
     <ul class="rows">{{range .Posts}}<li>
         <a href="/admin/posts/edit?id={{.ID}}">{{.Title}}</a>
-        <span>{{.Status}}, {{.Stage}}, {{.Views}} views, {{.CreatedAt.Format "Jan 2, 2006"}}</span>
+        <span>{{.Status}}, {{.Kind}}, {{.Stage}}, {{.Views}} views, {{.CreatedAt.Format "Jan 2, 2006"}}</span>
         <form action="/admin/posts/delete" method="POST" data-confirm="Delete “{{.Title}}”?"><input type="hidden" name="csrf_token" value="{{$.CSRFToken}}"><input type="hidden" name="id" value="{{.ID}}"><button type="submit">Delete</button></form>
     </li>{{else}}<li>No posts yet.</li>{{end}}</ul>
 </section>

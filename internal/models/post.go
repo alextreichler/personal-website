@@ -26,11 +26,11 @@ type Post struct {
 	Views       int
 	Summary     string // shown on tiles and in link previews
 	Cover       string // public image path
+	Kind        string // "thought", "project"
 	Stage       string // "rough", "sanded", "finished"
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 }
-
 
 func (p *Post) ShowUpdated() bool {
 	return p.UpdatedAt.Sub(p.CreatedAt) > 5*time.Minute

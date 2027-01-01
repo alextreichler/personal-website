@@ -115,6 +115,7 @@ func (d *Database) Migrate() error {
 		`ALTER TABLE posts ADD COLUMN summary TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE posts ADD COLUMN cover TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE posts ADD COLUMN stage TEXT NOT NULL DEFAULT 'rough'`,
+		`ALTER TABLE posts ADD COLUMN kind TEXT NOT NULL DEFAULT 'thought'`,
 	}
 
 	// ... existing migration loop ...

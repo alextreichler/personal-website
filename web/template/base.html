@@ -25,7 +25,7 @@
     <header class="panel top">
         <a class="name" href="/">Alex Treichler</a>
         <nav aria-label="Main">
-            <a href="/thoughts"{{if eq .Nav "thoughts"}} aria-current="page"{{end}}>Thoughts</a>
+            <a href="/blog"{{if eq .Nav "blog"}} aria-current="page"{{end}}>Blog</a>
             <a href="/models"{{if eq .Nav "models"}} aria-current="page"{{end}}>Models</a>
             <a href="/about"{{if eq .Nav "about"}} aria-current="page"{{end}}>About</a>
             {{if .IsLoggedIn}}<a href="/admin/dashboard">Admin</a>{{end}}
